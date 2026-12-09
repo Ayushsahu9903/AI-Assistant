@@ -1,0 +1,51 @@
+from flask import Flask, render_template,request,jsonify
+import os
+from dotenv import load_dotenv
+from google import genai
+
+load_dotenv()
+api_key = os.getenv("GEMINI_API_KEY")
+
+client = genai.Client(api_key=api_key)
+
+app = Flask(__name__)
+
+@app.route("/")
+def home():
+    return render_template("index.html")
+
+@app.route("/ask",methods=["POST"])
+def ask():
+    question = request.form.get("question")
+    response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents= question,
+            config={
+                "system_instruction": "Act like a helpful personal assistant.",
+                "temperature": 0.7,
+                "max_output_tokens": 512
+            }
+        )
+
+    answer=response.text.strip()
+    return jsonify({"response": answer}),200
+
+@app.route("/summarize",methods=["POST"])
+def summarize():
+    email_text = request.form.get("email")
+
+    prompt = f""" Summarize the following email in 2-3 sentences: {email_text}"""
+
+    response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=prompt,
+            config={
+                "system_instruction":"Act like an expert email assistant.",
+                "temperature": 0.3,
+                "max_output_tokens": 512
+            }
+        )
+    return jsonify({"response": response.text.strip()}),200
+
+if __name__ == "__main__":
+    app.run(debug=True)
